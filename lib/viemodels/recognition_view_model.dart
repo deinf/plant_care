@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
-
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 class RecognitionViewModel extends ChangeNotifier {
   File? _selectedImage;
   File? get selectedImage => _selectedImage;
@@ -68,7 +68,7 @@ class RecognitionViewModel extends ChangeNotifier {
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-          'https://my-api.plantnet.org/v2/identify/all?api-key=2b10PDovrYvL4HobUZIxfKw3e',
+          "https://my-api.plantnet.org/v2/identify/all?api-key=${dotenv.env['API_KEY']}",
         ),
       );
       request.files.add(await http.MultipartFile.fromPath(
