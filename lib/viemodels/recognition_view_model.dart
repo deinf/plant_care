@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:permission_handler/permission_handler.dart';
+
 class RecognitionViewModel extends ChangeNotifier {
   File? _selectedImage;
   File? get selectedImage => _selectedImage;
@@ -20,7 +22,37 @@ class RecognitionViewModel extends ChangeNotifier {
   bool _isCancelled = false;
   final ImagePicker _picker = ImagePicker();
 
+  Future<bool> _requestPermissions() async {
+    List<Permission> permissions;
+
+    if (Platform.isAndroid) {
+      permissions = [
+        Permission.camera,
+        Permission.photos,
+        Permission.storage,
+        Permission.mediaLibrary,
+        Permission.manageExternalStorage,
+      ];
+    } else {
+      permissions = [
+        Permission.camera,
+        Permission.photos,
+        Permission.photosAddOnly,
+        Permission.storage,
+        Permission.manageExternalStorage,
+      ];
+    }
+
+    Map<Permission, PermissionStatus> statuses = await permissions.request();
+
+    return statuses.values.every((status) => status.isGranted);
+  }
+
+
   Future<void> pickImageCamera() async {
+    // bool granted = await _requestPermissions();
+    // if (!granted) return;
+
     final XFile? image = await _picker.pickImage(source: ImageSource.camera);
     if (image != null) {
       _selectedImage = File(image.path);
@@ -31,6 +63,9 @@ class RecognitionViewModel extends ChangeNotifier {
   }
 
   Future<void> pickImageGallery() async {
+    // bool granted = await _requestPermissions();
+    
+    // if (!granted) return;
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
       _selectedImage = File(image.path);
@@ -71,10 +106,12 @@ class RecognitionViewModel extends ChangeNotifier {
           "https://my-api.plantnet.org/v2/identify/all?api-key=${dotenv.env['API_KEY']}",
         ),
       );
+
       request.files.add(await http.MultipartFile.fromPath(
         'images',
         _selectedImage!.path,
       ));
+
       request.fields['organs'] = 'leaf';
 
       var responseFuture = request.send();
