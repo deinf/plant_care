@@ -1,36 +1,37 @@
-
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:plant_care_tracker/services/api_services.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:plant_care_tracker/services/db_services.dart';
 import '../models/plant_model.dart';
-
+import '../services/api_services.dart';
 
 enum PlantFilter { all, synced, notSynced }
 enum PlantSort { newestFirst, oldestFirst, nameAZ, nameZA }
 
-
 class PlantViewModel extends ChangeNotifier {
   List<PlantModel> _plants = [];
-  bool _isSyncing = false;                 
-  final Set<int?> _syncingPlantIds = {};   
+  bool _isSyncing = false;
+  bool _isLoading = false;
+  final Set<int?> _syncingPlantIds = {};
 
-  
-  bool get isSyncing => _isSyncing;       
+  bool get isSyncing => _isSyncing;
+  bool get isLoading => _isLoading;
   Set<int?> get syncingPlantIds => _syncingPlantIds;
-  
+
   PlantFilter _currentFilter = PlantFilter.all;
   PlantSort _currentSort = PlantSort.newestFirst;
-
   String _searchQuery = '';
+
   String get searchQuery => _searchQuery;
 
   void setSearchQuery(String query) {
     _searchQuery = query;
     notifyListeners();
   }
-  
-  // List<PlantModel> get plants => _plants;
+
   List<PlantModel> get displayedPlants {
     List<PlantModel> filtered = _applyFilter(_plants);
     if (_searchQuery.isNotEmpty) {
@@ -40,21 +41,11 @@ class PlantViewModel extends ChangeNotifier {
               p.notes.toLowerCase().contains(_searchQuery.toLowerCase()))
           .toList();
     }
-    filtered = _applySort(filtered);
-
-    return filtered;
-  }
-
-
-  List<PlantModel> get plants {
-    List<PlantModel> filtered = _applyFilter(_plants);
     return _applySort(filtered);
   }
 
   PlantFilter get currentFilter => _currentFilter;
   PlantSort get currentSort => _currentSort;
-
-  
 
   void setFilter(PlantFilter filter) {
     _currentFilter = filter;
@@ -98,6 +89,9 @@ class PlantViewModel extends ChangeNotifier {
   }
 
   Future<void> loadPlants() async {
+    _isLoading = true;
+    notifyListeners();
+
     await DBService.init();
     final hasInternet = await _checkInternet();
 
@@ -107,6 +101,8 @@ class PlantViewModel extends ChangeNotifier {
     }
 
     _plants = await DBService.getPlants();
+
+    _isLoading = false;
     notifyListeners();
   }
 
@@ -153,12 +149,11 @@ class PlantViewModel extends ChangeNotifier {
   }
 
   Future<void> syncPlants() async {
-    _isSyncing = true;                    
+    _isSyncing = true;
     notifyListeners();
 
     final hasInternet = await _checkInternet();
     if (hasInternet) {
-    
       final local = await DBService.getPlants();
       final unsynced = local.where((p) => !p.isSynced).toList();
 
@@ -185,7 +180,7 @@ class PlantViewModel extends ChangeNotifier {
     }
 
     _plants = await DBService.getPlants();
-    _isSyncing = false;                   
+    _isSyncing = false;
     notifyListeners();
   }
 
@@ -208,9 +203,22 @@ class PlantViewModel extends ChangeNotifier {
   Future<void> _syncFromApiToLocal() async {
     try {
       final apiPlants = await APIService.getPlants();
+      final localPlants = await DBService.getPlants();
+
       for (final plant in apiPlants) {
         plant.isSynced = true;
         await DBService.insertPlant(plant);
+      }
+
+      final apiIds = apiPlants.map((p) => p.remoteId).whereType<String>().toSet();
+      final idsToDelete = localPlants
+          .where((local) =>
+              local.remoteId != null && !apiIds.contains(local.remoteId))
+          .map((p) => p.id)
+          .toList();
+
+      if (idsToDelete.isNotEmpty) {
+        await DBService.deletePlantsByIds(idsToDelete);
       }
     } catch (e) {
       debugPrint("Error fetching from API: $e");
@@ -218,24 +226,49 @@ class PlantViewModel extends ChangeNotifier {
   }
 
   Future<bool> _checkInternet() async {
+    final List<ConnectivityResult> connectivityResult =
+        await Connectivity().checkConnectivity();
 
-    final List<ConnectivityResult> connectivityResult = await (Connectivity().checkConnectivity());
+    return connectivityResult.any((result) =>
+        result == ConnectivityResult.mobile ||
+        result == ConnectivityResult.wifi ||
+        result == ConnectivityResult.ethernet ||
+        result == ConnectivityResult.vpn ||
+        result == ConnectivityResult.bluetooth ||
+        result == ConnectivityResult.other);
+  }
 
-    if (connectivityResult.contains(ConnectivityResult.mobile)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.wifi)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.ethernet)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.vpn)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.bluetooth)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.other)) {
-        return true;
-    } else if (connectivityResult.contains(ConnectivityResult.none)) {
-        return false;
-    }
-    return false;
+  Future<void> exportToPdf() async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.MultiPage(
+        build: (context) => [
+          pw.Center(
+            child: pw.Text(
+              'Plant Care Tracker Report',
+              style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
+            ),
+          ),
+          pw.SizedBox(height: 20),
+          pw.Table.fromTextArray(
+            headers: ['Name', 'Notes', 'Last Watered', 'Synced?'],
+            data: _plants.map((p) {
+              return [
+                p.plantName,
+                p.notes,
+                p.lastWatered.toString(),
+                p.isSynced ? 'Yes' : 'No'
+              ];
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/plants_report.pdf');
+    await file.writeAsBytes(await pdf.save());
+    await OpenFilex.open(file.path);
   }
 }

@@ -28,7 +28,11 @@ class DBService {
   }
 
   static Future<void> insertPlant(PlantModel plant) async {
-    await _db!.insert('plants', plant.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await _db!.insert(
+      'plants',
+      plant.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   static Future<List<PlantModel>> getPlants() async {
@@ -43,5 +47,19 @@ class DBService {
       where: 'id = ?',
       whereArgs: [plant.id],
     );
+  }
+
+  static Future<void> deletePlantsByIds(List<int?> ids) async {
+    if (ids.isEmpty) return;
+    final idPlaceholders = List.filled(ids.length, '?').join(',');
+    await _db!.delete(
+      'plants',
+      where: 'id IN ($idPlaceholders)',
+      whereArgs: ids,
+    );
+  }
+
+  static Future<void> clearAllPlants() async {
+    await _db!.delete('plants');
   }
 }

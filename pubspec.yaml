@@ -18,6 +18,12 @@ dependencies:
   http: ^1.5.0
   connectivity_plus: ^6.1.5
   intl: ^0.20.2
+  image_picker: ^1.1.2
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  docx_template: ^0.4.0
+  open_filex: ^4.7.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:

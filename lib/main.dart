@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:plant_care_tracker/viemodels/plant_viewmodel.dart';
+import 'package:plant_care_tracker/views/splashscreen.dart';
 import 'package:provider/provider.dart';
-import 'views/home_view.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
   runApp(
     MultiProvider(
       providers: [
@@ -22,7 +24,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.green),
-      home: const HomeView(),
+      home: const SplashScreen(),
     );
   }
 }
