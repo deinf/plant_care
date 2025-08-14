@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:plant_care_tracker/viemodels/recognition_view_model.dart';
+import 'package:plant_care_tracker/views/add_plant_view.dart';
 import 'package:provider/provider.dart';
 
 class RecognitionScreen extends StatelessWidget {
@@ -17,7 +18,6 @@ class RecognitionScreen extends StatelessWidget {
           foregroundColor: Colors.white,
           title: const Text(
             'Plant Recognition',
-            style: TextStyle(fontWeight: FontWeight.bold),
           ),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
@@ -60,7 +60,8 @@ class RecognitionScreen extends StatelessWidget {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  Image.file(model.selectedImage!, fit: BoxFit.cover),
+                                  Image.file(model.selectedImage!,
+                                      fit: BoxFit.cover),
                                   Positioned(
                                     bottom: 0,
                                     left: 0,
@@ -79,7 +80,8 @@ class RecognitionScreen extends StatelessWidget {
                                       ),
                                       child: const Text(
                                         "Tap to change image",
-                                        style: TextStyle(color: Colors.white, fontSize: 14),
+                                        style: TextStyle(
+                                            color: Colors.white, fontSize: 14),
                                         textAlign: TextAlign.center,
                                       ),
                                     ),
@@ -106,77 +108,149 @@ class RecognitionScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 24),
-                  FloatingActionButton.extended(
-                    backgroundColor: model.isLoading
-                        ? Colors.redAccent
-                        : Colors.green.shade700,
-                    onPressed: model.isLoading
-                        ? model.cancelRecognition
-                        : model.recognizePlant,
-                    icon: Icon(
-                      model.isLoading ? Icons.close_rounded : Icons.search_rounded,
-                      size: 26, color: Colors.white,
-                    ),
-                    label: Text(
-                      model.isLoading ? 'Cancel' : 'Identify',
-                      style: const TextStyle(fontSize: 16, color: Colors.white),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: model.isLoading
+                            ? Colors.redAccent
+                            : Colors.green.shade700,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: model.isLoading
+                          ? model.cancelRecognition
+                          : model.recognizePlant,
+                      icon: Icon(
+                        model.isLoading ? Icons.close_rounded : Icons.search_rounded,
+                        size: 26,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        model.isLoading ? 'Cancel' : 'Identify',
+                        style: const TextStyle(fontSize: 16, color: Colors.white),
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
                   Expanded(
-                    child: model.resultDetails != null &&
-                            model.resultDetails!.isNotEmpty &&
-                            !(model.resultDetails!.keys.any((k) =>
-                                k.toLowerCase().contains('error')))
-                        ? ListView(
-                            children: model.resultDetails!.entries.map(
-                              (e) {
-                                return Card(
-                                  elevation: 2,
-                                  margin:
-                                      const EdgeInsets.symmetric(vertical: 6),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                    child: model.errorMessage != null
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.error_outline_rounded,
+                                    size: 64, color: Colors.red.shade400),
+                                const SizedBox(height: 10),
+                                Text(
+                                  model.errorMessage!,
+                                  style: TextStyle(
+                                    color: Colors.red.shade600,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: Colors.green.shade100,
-                                      child: const Icon(Icons.eco_rounded,
-                                          color: Colors.green),
+                                ),
+                              ],
+                            ),
+                          )
+                        : model.resultDetails != null &&
+                                model.resultDetails!.isNotEmpty
+                            ? Column(
+                                children: [
+                                  Expanded(
+                                    child: ListView(
+                                      children: model.resultDetails!.entries.map(
+                                        (e) {
+                                          return Card(
+                                            elevation: 2,
+                                            margin: const EdgeInsets.symmetric(
+                                                vertical: 6),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: ListTile(
+                                              leading: CircleAvatar(
+                                                backgroundColor:
+                                                    Colors.green.shade100,
+                                                child: const Icon(Icons.eco_rounded,
+                                                    color: Colors.green),
+                                              ),
+                                              title: Text(
+                                                e.key,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16,
+                                                ),
+                                              ),
+                                              subtitle: Text(
+                                                e.value,
+                                                style:
+                                                    const TextStyle(fontSize: 14),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ).toList(),
                                     ),
-                                    title: Text(
-                                      e.key,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
+                                  ),
+
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 16),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.green.shade700,
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 16),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          String recognizedName = model.resultDetails?["Common Name"] ?? "Unknown";
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => AddPlantView(
+                                                prefillName: recognizedName,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        child: const Text(
+                                          'Add to My Plants',
+                                          style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold, color: Colors.white),
+                                        ),
                                       ),
                                     ),
-                                    subtitle: Text(
-                                      e.value,
-                                      style: const TextStyle(fontSize: 14),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.search_off_rounded,
+                                      size: 64, color: Colors.grey.shade400),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'No result yet',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade600,
+                                      fontSize: 16,
                                     ),
                                   ),
-                                );
-                              },
-                            ).toList(),
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.search_off_rounded,
-                                  size: 64, color: Colors.grey.shade400),
-                              const SizedBox(height: 10),
-                              Text(
-                                'No result yet',
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 16,
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
                   ),
                 ],
               ),

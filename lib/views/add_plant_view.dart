@@ -5,7 +5,8 @@ import 'package:intl/intl.dart';
 import '../models/plant_model.dart';
 
 class AddPlantView extends StatefulWidget {
-  const AddPlantView({super.key});
+  final String? prefillName;
+  const AddPlantView({super.key, this.prefillName});
 
   @override
   State<AddPlantView> createState() => _AddPlantViewState();
@@ -18,6 +19,13 @@ class _AddPlantViewState extends State<AddPlantView> {
   DateTime _lastWatered = DateTime.now();
 
   bool _isSaving = false;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.prefillName != null) {
+      _nameController.text = widget.prefillName!;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

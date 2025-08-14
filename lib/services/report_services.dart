@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import '../models/plant_model.dart';
 
 class ReportService {
-  /// Export plant list to a styled PDF
   static Future<void> exportPlantsToPdf(List<PlantModel> plants) async {
     final pdf = pw.Document();
 

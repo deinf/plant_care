@@ -11,6 +11,9 @@ class RecognitionViewModel extends ChangeNotifier {
   Map<String, String>? _resultDetails;
   Map<String, String>? get resultDetails => _resultDetails;
 
+  String? _errorMessage;
+  String? get errorMessage => _errorMessage;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -22,6 +25,7 @@ class RecognitionViewModel extends ChangeNotifier {
     if (image != null) {
       _selectedImage = File(image.path);
       _resultDetails = null;
+      _errorMessage = null;
       notifyListeners();
     }
   }
@@ -31,6 +35,7 @@ class RecognitionViewModel extends ChangeNotifier {
     if (image != null) {
       _selectedImage = File(image.path);
       _resultDetails = null;
+      _errorMessage = null;
       notifyListeners();
     }
   }
@@ -44,6 +49,7 @@ class RecognitionViewModel extends ChangeNotifier {
   void clearAll() {
     _selectedImage = null;
     _resultDetails = null;
+    _errorMessage = null;
     _isLoading = false;
     _isCancelled = false;
     notifyListeners();
@@ -55,6 +61,7 @@ class RecognitionViewModel extends ChangeNotifier {
     _isLoading = true;
     _isCancelled = false;
     _resultDetails = null;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -100,15 +107,15 @@ class RecognitionViewModel extends ChangeNotifier {
                 species['family']?['scientificNameWithoutAuthor'] ?? "Unknown",
           };
         } else {
-          _resultDetails = null;
+          _errorMessage = "No plant identified. Please try again.";
         }
       } else {
-        _resultDetails = null;
+        _errorMessage = "Error ${response.statusCode}. Please try again.";
       }
     } catch (e) {
       if (!_isCancelled) {
         debugPrint("Recognition error: $e");
-        _resultDetails = null;
+        _errorMessage = "Recognition failed. Please try again.";
       }
     }
 
