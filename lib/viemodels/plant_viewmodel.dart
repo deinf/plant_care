@@ -205,11 +205,21 @@ class PlantViewModel extends ChangeNotifier {
       final apiPlants = await APIService.getPlants();
       final localPlants = await DBService.getPlants();
 
+      final localMap = {for (var p in localPlants) p.remoteId: p};
+
       for (final plant in apiPlants) {
         plant.isSynced = true;
-        await DBService.insertPlant(plant);
+
+        if (plant.remoteId != null && localMap.containsKey(plant.remoteId)) {
+          
+          await DBService.updatePlant(plant);
+        } else {
+          
+          await DBService.insertPlant(plant);
+        }
       }
 
+      
       final apiIds = apiPlants.map((p) => p.remoteId).whereType<String>().toSet();
       final idsToDelete = localPlants
           .where((local) =>
